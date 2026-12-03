@@ -85,6 +85,9 @@
                     <span class="badge" th:text="${pm.type.label}">신용카드</span>
                     <span th:text="${pm.company}">신한카드</span>
                     <b th:text="'****' + ${pm.lastDigits}">****1234</b>
+                    <!-- 등록일 (등록 일시가 없으면 보여 주지 않는다) -->
+                    <small class="refund-note" th:if="${pm.createdAt != null}"
+                           th:text="'· ' + ${#temporals.format(pm.createdAt, 'yyyy-MM-dd')} + ' 등록'">· 2026-12-03 등록</small>
                 </span>
                 <form th:action="@{/members/mypage/payments/{id}/delete(id=${pm.id})}" method="post" class="inline-form"
                       th:attr="data-confirm=${pm.displayName} + ' 결제 수단을 삭제하시겠습니까?'">
