@@ -121,17 +121,19 @@
                         <option th:each="c : ${cardCompanies}" th:value="${c}" th:text="${c}">신한카드</option>
                     </optgroup>
                     <optgroup label="은행" data-card="false">
-                        <option th:each="b : ${banks}" th:value="${b}" th:text="${b}">KB국민은행</option>
+                        <!-- data-format : 계좌번호 자리 나누기 (하이픈 자동 입력에 쓴다) -->
+                        <option th:each="b : ${banks}" th:value="${b}" th:text="${b}"
+                                th:attr="data-format=${bankFormats.get(b)}">KB국민은행</option>
                     </optgroup>
                 </select>
             </label>
-            <!-- 입력 예시(placeholder) : 카드면 0000-0000-0000-0000, 계좌면 계좌번호 예시 (종류를 바꾸면 js/common.js 가 바꾼다) -->
+            <!-- 입력 예시(placeholder) : 카드면 0000-0000-0000-0000, 계좌면 고른 은행의 형식 (종류 / 은행을 바꾸면 js/common.js 가 바꾼다) -->
+            <!-- data-number-format : 카드는 4자리마다, 계좌는 고른 은행의 형식대로 하이픈을 자동으로 넣는다 -->
             <label>카드번호 / 계좌번호 <span class="field-hint">카드 16자리, 계좌 10~14자리 · 하이픈(-)은 넣어도 되고 빼도 됩니다 · 끝 4자리만 저장됩니다</span>
                 <input type="text" name="number" required inputmode="numeric" maxlength="20" autocomplete="off"
                        placeholder="0000-0000-0000-0000"
-                       data-placeholder-card="0000-0000-0000-0000"
-                       data-placeholder-account="예: 123-456789-01-234"
-                       data-card-format>
+                       data-placeholder-account="은행을 먼저 고르세요 (예: 123-456789-01-234)"
+                       data-number-format>
             </label>
             <!-- data-show-types : 고른 종류가 목록에 있을 때만 보이고, 아니면 숨기고 보내지 않는다 (동작은 js/common.js) -->
             <!-- 카드일 때만 : CVC, 카드 비밀번호 앞 2자리 (형식만 검사하고 저장하지 않는다) -->

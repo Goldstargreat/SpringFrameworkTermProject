@@ -257,6 +257,7 @@ public class MemberController {
             model.addAttribute("paymentTypes", PaymentType.values());
             model.addAttribute("cardCompanies", PaymentType.CARD_COMPANIES);
             model.addAttribute("banks", PaymentType.BANKS);
+            model.addAttribute("bankFormats", PaymentType.BANK_NUMBER_FORMATS);
             model.addAttribute("paymentMaxCount", PaymentMethodService.MAX_COUNT);
             model.addAttribute("hybridCreditLimit", PaymentType.HYBRID_CREDIT_LIMIT);
         }

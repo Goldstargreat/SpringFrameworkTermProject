@@ -198,18 +198,7 @@ document.querySelectorAll('select[data-payment-type]').forEach(function (typeSel
         if (selected && selected.parentElement.disabled) {
             companySelect.value = '';
         }
-        // 번호 칸의 입력 예시 : 카드면 data-placeholder-card, 계좌면 data-placeholder-account
-        typeSelect.form.querySelectorAll('[data-placeholder-card]').forEach(function (input) {
-            input.placeholder = card === 'true' ? input.dataset.placeholderCard : input.dataset.placeholderAccount;
-        });
-
-        // 카드번호 하이픈 자동 입력 : 카드일 때만 켠다 (계좌번호는 은행마다 자리 나누는 방식이 달라서 그대로 둔다)
-        typeSelect.form.querySelectorAll('input[data-card-format]').forEach(function (input) {
-            input.dataset.cardMode = card;
-            if (card === 'true' && input.value) {
-                input.value = formatCardNumber(input.value, false);
-            }
-        });
+        updateNumberFormat();
 
         // 종류에 따라 바뀌는 칸 : data-show-types="종류 종류 ..." 에 고른 종류가 있을 때만 보인다
         //   (CVC / 카드 비밀번호는 카드만, 한도는 신용카드만, 잔액은 체크카드 / 하이브리드카드 / 계좌만)
@@ -224,28 +213,72 @@ document.querySelectorAll('select[data-payment-type]').forEach(function (typeSel
         });
     }
 
+    // 번호 칸의 자리 나누기와 입력 예시 : 카드면 4-4-4-4, 계좌면 고른 은행의 형식(은행 option 의 data-format)
+    //   은행을 아직 고르지 않았으면 자리 나누기를 끄고 계좌 예시(data-placeholder-account)를 보여 준다
+    function updateNumberFormat() {
+        var card = typeSelect.options[typeSelect.selectedIndex].dataset.card === 'true';
+        var bank = companySelect.options[companySelect.selectedIndex];
+        var format = '';
+        if (card) {
+            format = '4-4-4-4';
+        } else if (bank && bank.dataset.format) {
+            format = bank.dataset.format;
+        }
+
+        typeSelect.form.querySelectorAll('input[data-number-format]').forEach(function (input) {
+            input.dataset.groups = format;
+            if (format) {
+                input.placeholder = formatPlaceholder(format);
+                if (input.value) {
+                    input.value = formatGroupedNumber(input.value, format, false);
+                }
+            } else {
+                input.placeholder = input.dataset.placeholderAccount;
+            }
+        });
+    }
+
     typeSelect.addEventListener('change', updateCompanies);
+    companySelect.addEventListener('change', updateNumberFormat);
     updateCompanies();
 });
 
-// 카드번호 하이픈 자동 입력 : data-card-format 이 붙은 칸은 숫자 4개마다 하이픈(-)이 들어간다
-//    예) 4444 → 4444-, 44445555 → 4444-5555-, 16자리 → 4444-5555-6666-7777
-//    결제 수단 종류가 카드일 때만 동작한다 (위의 종류 선택 상자가 data-card-mode 로 알려 준다)
+// 카드번호 / 계좌번호 하이픈 자동 입력 : data-number-format 이 붙은 칸은 정해진 자리마다 하이픈(-)이 들어간다
+//    자리 나누기는 위의 결제 수단 선택 상자가 data-groups 로 알려 준다 (예: "4-4-4-4", "6-2-6")
+//    예) 카드 4444 → 4444-, 16자리 → 4444-5555-6666-7777 / KB국민은행(6-2-6) 123456 → 123456-, 14자리 → 123456-12-123456
+//    data-groups 가 비어 있으면(계좌인데 은행을 아직 고르지 않음) 하이픈을 넣지 않는다
 //    입력을 편하게 해 주는 기능일 뿐이고, 진짜 검사는 서버(PaymentMethodService)에서 한다 (하이픈이 없어도 된다)
-function formatCardNumber(value, addTrailingHyphen) {
-    var digits = value.replace(/[^0-9]/g, '').substring(0, 16);
-    var groups = digits.match(/.{1,4}/g) || [];
-    var formatted = groups.join('-');
-    // 4자리를 다 채웠으면 다음 칸으로 넘어가도록 뒤에 하이픈을 미리 붙인다 (16자리를 다 채웠으면 붙이지 않는다)
-    if (addTrailingHyphen && digits.length > 0 && digits.length % 4 === 0 && digits.length < 16) {
+function formatGroupedNumber(value, format, addTrailingHyphen) {
+    var sizes = format.split('-').map(Number);
+    var total = sizes.reduce(function (sum, size) { return sum + size; }, 0);
+    var digits = value.replace(/[^0-9]/g, '').substring(0, total);
+
+    var parts = [];
+    var start = 0;
+    var filledAll = true;   // 지금까지의 칸을 모두 꽉 채웠는지
+    for (var i = 0; i < sizes.length && start < digits.length; i++) {
+        var part = digits.substring(start, start + sizes[i]);
+        parts.push(part);
+        filledAll = part.length === sizes[i];
+        start = start + sizes[i];
+    }
+    var formatted = parts.join('-');
+    // 한 칸을 다 채웠으면 다음 칸으로 넘어가도록 뒤에 하이픈을 미리 붙인다 (마지막 칸까지 다 채웠으면 붙이지 않는다)
+    if (addTrailingHyphen && digits.length > 0 && filledAll && digits.length < total) {
         formatted = formatted + '-';
     }
     return formatted;
 }
 
-document.querySelectorAll('input[data-card-format]').forEach(function (input) {
+// 입력 예시 : "6-2-6" → "000000-00-000000"
+function formatPlaceholder(format) {
+    return format.split('-').map(function (size) { return '0'.repeat(Number(size)); }).join('-');
+}
+
+document.querySelectorAll('input[data-number-format]').forEach(function (input) {
     input.addEventListener('input', function (event) {
-        if (input.dataset.cardMode !== 'true') {
+        var format = input.dataset.groups;
+        if (!format) {
             return;
         }
         var atEnd = input.selectionStart === input.value.length;
@@ -253,7 +286,7 @@ document.querySelectorAll('input[data-card-format]').forEach(function (input) {
         var deleting = event.inputType && event.inputType.indexOf('delete') === 0;
         var digitsBeforeCursor = input.value.substring(0, input.selectionStart).replace(/[^0-9]/g, '').length;
 
-        var formatted = formatCardNumber(input.value, atEnd && !deleting);
+        var formatted = formatGroupedNumber(input.value, format, atEnd && !deleting);
         input.value = formatted;
 
         // 커서 자리 : 맨 끝에서 입력 중이면 맨 끝, 가운데를 고치는 중이면 같은 숫자 뒤 (전화번호 칸과 같은 방법)
