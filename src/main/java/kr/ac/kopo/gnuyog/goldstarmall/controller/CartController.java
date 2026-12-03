@@ -7,6 +7,7 @@ import kr.ac.kopo.gnuyog.goldstarmall.domain.Member;
 import kr.ac.kopo.gnuyog.goldstarmall.exception.BusinessException;
 import kr.ac.kopo.gnuyog.goldstarmall.service.CartService;
 import kr.ac.kopo.gnuyog.goldstarmall.service.MemberService;
+import kr.ac.kopo.gnuyog.goldstarmall.service.PaymentMethodService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,10 +27,13 @@ public class CartController {
 
     private final CartService cartService;
     private final MemberService memberService;
+    private final PaymentMethodService paymentMethodService;
 
-    public CartController(CartService cartService, MemberService memberService) {
+    public CartController(CartService cartService, MemberService memberService,
+                          PaymentMethodService paymentMethodService) {
         this.cartService = cartService;
         this.memberService = memberService;
+        this.paymentMethodService = paymentMethodService;
     }
 
     // 장바구니 화면
@@ -52,6 +56,8 @@ public class CartController {
         model.addAttribute("originalPrice", originalPrice);
         model.addAttribute("discount", discount);
         model.addAttribute("totalPrice", originalPrice - discount);
+        // 4) 결제 수단 : 마이페이지에서 등록해 둔 것 중에 고른다
+        model.addAttribute("paymentMethods", paymentMethodService.findMyPaymentMethods(memberId));
         return "cart/list";
     }
 

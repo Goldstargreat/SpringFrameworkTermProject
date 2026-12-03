@@ -9,6 +9,7 @@ import kr.ac.kopo.gnuyog.goldstarmall.domain.ProductOption;
 import kr.ac.kopo.gnuyog.goldstarmall.exception.BusinessException;
 import kr.ac.kopo.gnuyog.goldstarmall.service.MemberService;
 import kr.ac.kopo.gnuyog.goldstarmall.service.OrderService;
+import kr.ac.kopo.gnuyog.goldstarmall.service.PaymentMethodService;
 import kr.ac.kopo.gnuyog.goldstarmall.service.ProductService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -33,21 +34,28 @@ public class OrderController {
     // 받는 사람 정보가 비어 있을 때의 메시지
     private static final String RECEIVER_REQUIRED = "받는 사람, 연락처, 배송지를 모두 입력해 주세요.";
 
+    // 결제 수단을 고르지 않았을 때의 메시지
+    private static final String PAYMENT_REQUIRED = "결제 수단을 선택해 주세요.";
+
     private final OrderService orderService;
     private final ProductService productService;
     private final MemberService memberService;
+    private final PaymentMethodService paymentMethodService;
 
-    public OrderController(OrderService orderService, ProductService productService, MemberService memberService) {
+    public OrderController(OrderService orderService, ProductService productService, MemberService memberService,
+                           PaymentMethodService paymentMethodService) {
         this.orderService = orderService;
         this.productService = productService;
         this.memberService = memberService;
+        this.paymentMethodService = paymentMethodService;
     }
 
     // ===== 장바구니 주문 =====
 
     // 주문하기 : 장바구니 화면의 주문서에서 넘어온다
     @PostMapping
-    public String create(@RequestParam("receiverName") String receiverName,
+    public String create(@RequestParam(name = "paymentMethodId", required = false) Long paymentMethodId,
+                         @RequestParam("receiverName") String receiverName,
                          @RequestParam("receiverPhone") String receiverPhone,
                          @RequestParam("shippingAddress") String shippingAddress,
                          HttpSession session,
@@ -57,9 +65,14 @@ public class OrderController {
             redirectAttributes.addFlashAttribute("error", RECEIVER_REQUIRED);
             return "redirect:/cart";
         }
+        // 결제 수단을 고르지 않았으면 주문할 수 없다
+        if (paymentMethodId == null) {
+            redirectAttributes.addFlashAttribute("error", PAYMENT_REQUIRED);
+            return "redirect:/cart";
+        }
 
         try {
-            Order order = orderService.createOrder(loginMemberId(session),
+            Order order = orderService.createOrder(loginMemberId(session), paymentMethodId,
                     receiverName.trim(), receiverPhone.trim(), shippingAddress.trim());
             redirectAttributes.addFlashAttribute("message", "주문이 완료되었습니다.");
             return "redirect:/orders/" + order.getId();
@@ -114,6 +127,8 @@ public class OrderController {
         model.addAttribute("totalPrice", originalPrice - discount);
         // 받는 사람 정보를 회원 정보로 미리 채우기 위해
         model.addAttribute("member", member);
+        // 결제 수단 : 마이페이지에서 등록해 둔 것 중에 고른다
+        model.addAttribute("paymentMethods", paymentMethodService.findMyPaymentMethods(member.getId()));
         return "order/direct";
     }
 
@@ -122,6 +137,7 @@ public class OrderController {
     public String createDirect(@RequestParam("productId") Long productId,
                                @RequestParam(name = "optionId", required = false) Long optionId,
                                @RequestParam("quantity") String quantity,
+                               @RequestParam(name = "paymentMethodId", required = false) Long paymentMethodId,
                                @RequestParam("receiverName") String receiverName,
                                @RequestParam("receiverPhone") String receiverPhone,
                                @RequestParam("shippingAddress") String shippingAddress,
@@ -134,9 +150,15 @@ public class OrderController {
             redirectAttributes.addFlashAttribute("error", RECEIVER_REQUIRED);
             return "redirect:" + directFormLink(productId, optionId, count);
         }
+        // 결제 수단을 고르지 않았으면 같은 주문서로 돌아간다
+        if (paymentMethodId == null) {
+            redirectAttributes.addFlashAttribute("error", PAYMENT_REQUIRED);
+            return "redirect:" + directFormLink(productId, optionId, count);
+        }
 
         try {
             Order order = orderService.createDirectOrder(loginMemberId(session), productId, optionId, count,
+                    paymentMethodId,
                     receiverName.trim(), receiverPhone.trim(), shippingAddress.trim());
             redirectAttributes.addFlashAttribute("message", "주문이 완료되었습니다.");
             return "redirect:/orders/" + order.getId();

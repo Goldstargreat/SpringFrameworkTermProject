@@ -6,6 +6,7 @@ import kr.ac.kopo.gnuyog.goldstarmall.domain.CartItem;
 import kr.ac.kopo.gnuyog.goldstarmall.domain.Member;
 import kr.ac.kopo.gnuyog.goldstarmall.domain.Order;
 import kr.ac.kopo.gnuyog.goldstarmall.domain.OrderItem;
+import kr.ac.kopo.gnuyog.goldstarmall.domain.PaymentMethod;
 import kr.ac.kopo.gnuyog.goldstarmall.domain.Product;
 import kr.ac.kopo.gnuyog.goldstarmall.domain.ProductOption;
 import kr.ac.kopo.gnuyog.goldstarmall.domain.ShippingStatus;
@@ -50,6 +51,7 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final GradeService gradeService;
     private final ProductService productService;
+    private final PaymentMethodService paymentMethodService;
 
     // 상품을 잠글 때 쓴다 (JPA 가 엔티티를 관리하는 도구)
     private final EntityManager entityManager;
@@ -60,6 +62,7 @@ public class OrderService {
                         ProductRepository productRepository,
                         GradeService gradeService,
                         ProductService productService,
+                        PaymentMethodService paymentMethodService,
                         EntityManager entityManager) {
         this.orderRepository = orderRepository;
         this.cartItemRepository = cartItemRepository;
@@ -67,6 +70,7 @@ public class OrderService {
         this.productRepository = productRepository;
         this.gradeService = gradeService;
         this.productService = productService;
+        this.paymentMethodService = paymentMethodService;
         this.entityManager = entityManager;
     }
 
@@ -74,8 +78,11 @@ public class OrderService {
 
     // 장바구니 주문 : 장바구니에 담긴 상품 전체를 주문한다
     // 중간에 재고가 모자라면 오류가 나고, 앞에서 줄인 재고도 모두 원래대로 돌아간다
-    public Order createOrder(Long memberId, String receiverName, String receiverPhone, String shippingAddress) {
+    // paymentMethodId : 회원이 등록해 둔 결제 수단 중 고른 것 (본인 것이 아니거나 고르지 않으면 주문할 수 없다)
+    public Order createOrder(Long memberId, Long paymentMethodId,
+                             String receiverName, String receiverPhone, String shippingAddress) {
         Member member = getMember(memberId);
+        PaymentMethod paymentMethod = paymentMethodService.findMine(memberId, paymentMethodId);
 
         // 1) 장바구니 조회
         List<CartItem> cartItems = cartItemRepository.findByMember(member);
@@ -84,7 +91,7 @@ public class OrderService {
         }
 
         // 2) 주문 만들기
-        Order order = newOrder(member, receiverName, receiverPhone, shippingAddress);
+        Order order = newOrder(member, paymentMethod, receiverName, receiverPhone, shippingAddress);
 
         // 3) 담긴 상품들을 잠그고 최신 재고를 다시 읽는다 (동시에 들어온 다른 주문은 여기서 기다린다)
         List<Product> products = new ArrayList<>();
@@ -132,9 +139,10 @@ public class OrderService {
 
     // 바로 주문 : 상품 상세 화면에서 상품 1개만 바로 주문한다
     // 장바구니를 거치지 않으므로, 장바구니에 담아 둔 다른 상품은 그대로 남는다
-    public Order createDirectOrder(Long memberId, Long productId, Long optionId, int quantity,
+    public Order createDirectOrder(Long memberId, Long productId, Long optionId, int quantity, Long paymentMethodId,
                                    String receiverName, String receiverPhone, String shippingAddress) {
         Member member = getMember(memberId);
+        PaymentMethod paymentMethod = paymentMethodService.findMine(memberId, paymentMethodId);
         Product product = productRepository.findById(productId).orElse(null);
         if (product == null) {
             throw new NotFoundException("상품을 찾을 수 없습니다.");
@@ -153,7 +161,7 @@ public class OrderService {
         decreaseStock(product, option, quantity);
 
         // 3) 주문 + 주문 상품 1개 만들기
-        Order order = newOrder(member, receiverName, receiverPhone, shippingAddress);
+        Order order = newOrder(member, paymentMethod, receiverName, receiverPhone, shippingAddress);
         OrderItem orderItem = newOrderItem(product, option, quantity);
         order.addOrderItem(orderItem);
         applyGradeDiscount(order, member, orderItem.getTotalPrice());
@@ -183,10 +191,13 @@ public class OrderService {
         }
     }
 
-    // 주문 만들기 : 받는 사람 정보를 담고 '주문접수' 상태로 시작한다
-    private Order newOrder(Member member, String receiverName, String receiverPhone, String shippingAddress) {
+    // 주문 만들기 : 결제 수단 이름과 받는 사람 정보를 담고 '주문접수' 상태로 시작한다
+    // 결제 수단은 이름(예: 신한카드 신용카드 ****1234)을 복사해 둔다 (나중에 그 수단을 지워도 주문에는 남는다)
+    private Order newOrder(Member member, PaymentMethod paymentMethod,
+                           String receiverName, String receiverPhone, String shippingAddress) {
         Order order = new Order();
         order.setMember(member);
+        order.setPaymentMethod(paymentMethod.getDisplayName());
         order.setReceiverName(receiverName);
         order.setReceiverPhone(receiverPhone);
         order.setShippingAddress(shippingAddress);

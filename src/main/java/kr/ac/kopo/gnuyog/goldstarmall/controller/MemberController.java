@@ -4,13 +4,16 @@ import jakarta.servlet.http.HttpSession;
 import kr.ac.kopo.gnuyog.goldstarmall.config.SessionConst;
 import kr.ac.kopo.gnuyog.goldstarmall.domain.Member;
 import kr.ac.kopo.gnuyog.goldstarmall.domain.MemberGrade;
+import kr.ac.kopo.gnuyog.goldstarmall.domain.PaymentType;
 import kr.ac.kopo.gnuyog.goldstarmall.exception.BusinessException;
 import kr.ac.kopo.gnuyog.goldstarmall.service.GradeService;
 import kr.ac.kopo.gnuyog.goldstarmall.service.MemberService;
+import kr.ac.kopo.gnuyog.goldstarmall.service.PaymentMethodService;
 import kr.ac.kopo.gnuyog.goldstarmall.validator.MemberValidator;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,7 +23,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.Map;
 
 // 회원 컨트롤러 : 회원가입, 아이디 중복 확인, 로그인/로그아웃, 아이디·비밀번호 찾기,
-//                마이페이지(정보 수정, 비밀번호 변경, 탈퇴)
+//                마이페이지(정보 수정, 결제 수단 등록/삭제, 비밀번호 변경, 탈퇴)
 // 로그인한 회원 번호는 세션(SessionConst.LOGIN_MEMBER_ID)에 들어 있다
 @Controller
 @RequestMapping("/members")
@@ -33,10 +36,13 @@ public class MemberController {
 
     private final MemberService memberService;
     private final GradeService gradeService;
+    private final PaymentMethodService paymentMethodService;
 
-    public MemberController(MemberService memberService, GradeService gradeService) {
+    public MemberController(MemberService memberService, GradeService gradeService,
+                            PaymentMethodService paymentMethodService) {
         this.memberService = memberService;
         this.gradeService = gradeService;
+        this.paymentMethodService = paymentMethodService;
     }
 
     // ===== 회원가입 =====
@@ -236,7 +242,7 @@ public class MemberController {
 
     // ===== 마이페이지 (SecurityConfig 에서 로그인한 사람만 들어올 수 있게 막아 두었다) =====
 
-    // 마이페이지 화면 : 내 정보 수정, 비밀번호 변경, 회원 탈퇴
+    // 마이페이지 화면 : 내 정보 수정, 결제 수단, 비밀번호 변경, 회원 탈퇴
     @GetMapping("/mypage")
     public String mypage(HttpSession session, Model model) {
         Member member = memberService.findById(loginMemberId(session));
@@ -245,6 +251,14 @@ public class MemberController {
         model.addAttribute("totalPurchase", gradeService.totalPurchase(member));
         model.addAttribute("remainingToNext", gradeService.remainingToNextGrade(member));
         model.addAttribute("grades", MemberGrade.values());
+        // 결제 수단 (손님에게만 보인다) : 등록한 목록, 등록 폼의 종류 / 카드사 / 은행 목록
+        if (!member.isAdmin()) {
+            model.addAttribute("paymentMethods", paymentMethodService.findMyPaymentMethods(member.getId()));
+            model.addAttribute("paymentTypes", PaymentType.values());
+            model.addAttribute("cardCompanies", PaymentType.CARD_COMPANIES);
+            model.addAttribute("banks", PaymentType.BANKS);
+            model.addAttribute("paymentMaxCount", PaymentMethodService.MAX_COUNT);
+        }
         return "member/mypage";
     }
 
@@ -261,6 +275,38 @@ public class MemberController {
             // 화면 상단의 "OOO님" 도 바뀐 이름으로 보이도록 세션 값도 바꾼다
             session.setAttribute(SessionConst.LOGIN_MEMBER_NAME, name.trim());
             redirectAttributes.addFlashAttribute("message", "회원정보를 수정했습니다.");
+        } catch (BusinessException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return REDIRECT_MYPAGE;
+    }
+
+    // 결제 수단 등록 : 신용카드 / 직불카드 / 계좌 (번호는 끝 4자리만 저장한다)
+    @PostMapping("/mypage/payments")
+    public String addPaymentMethod(@RequestParam(name = "type", required = false) String type,
+                                   @RequestParam(name = "company", required = false) String company,
+                                   @RequestParam(name = "number", required = false) String number,
+                                   @RequestParam(name = "cvc", required = false) String cvc,
+                                   @RequestParam(name = "cardPassword", required = false) String cardPassword,
+                                   HttpSession session,
+                                   RedirectAttributes redirectAttributes) {
+        try {
+            paymentMethodService.register(loginMemberId(session), type, company, number, cvc, cardPassword);
+            redirectAttributes.addFlashAttribute("message", "결제 수단을 등록했습니다.");
+        } catch (BusinessException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return REDIRECT_MYPAGE;
+    }
+
+    // 결제 수단 삭제 (본인 것만)
+    @PostMapping("/mypage/payments/{id}/delete")
+    public String deletePaymentMethod(@PathVariable("id") Long id,
+                                      HttpSession session,
+                                      RedirectAttributes redirectAttributes) {
+        try {
+            paymentMethodService.delete(loginMemberId(session), id);
+            redirectAttributes.addFlashAttribute("message", "결제 수단을 삭제했습니다.");
         } catch (BusinessException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }

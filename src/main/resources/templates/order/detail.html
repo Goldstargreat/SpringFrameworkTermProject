@@ -44,7 +44,7 @@
     </div>
     <div class="alert alert-success" th:if="${order.refunded}">
         결제 금액 <b th:text="${#numbers.formatInteger(order.refundAmount, 1, 'COMMA')}">0</b>원이 환불되었습니다.
-        (<span th:text="${#temporals.format(order.refundedAt, 'yyyy-MM-dd HH:mm')}">2026-01-01 00:00</span>)
+        (<th:block th:if="${order.paymentMethod != null}"><span th:text="${order.paymentMethod}">신한카드 신용카드 ****1234</span> · </th:block><span th:text="${#temporals.format(order.refundedAt, 'yyyy-MM-dd HH:mm')}">2026-01-01 00:00</span>)
     </div>
 
     <h2>주문 상품</h2>
@@ -86,6 +86,10 @@
     </div>
     <p class="total-price">
         총 결제 금액: <b th:text="${#numbers.formatInteger(order.totalPrice, 1, 'COMMA')}">0</b>원
+    </p>
+    <!-- 결제 수단 : 주문할 때 고른 수단의 이름 (이 기능이 생기기 전의 주문은 비어 있다) -->
+    <p class="payment-used" th:if="${order.paymentMethod != null}">
+        결제 수단: <b th:text="${order.paymentMethod}">신한카드 신용카드 ****1234</b>
     </p>
 
     <h2>배송 정보</h2>

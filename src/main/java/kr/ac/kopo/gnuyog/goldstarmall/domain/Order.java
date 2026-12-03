@@ -75,6 +75,14 @@ public class Order {
     @Column(nullable = false, length = 200)
     private String shippingAddress;
 
+    // ===== 결제 수단 =====
+
+    // 결제 수단 : 주문할 때 고른 수단의 이름을 그대로 저장한다 (예: 신한카드 신용카드 ****1234)
+    // 결제 수단(PaymentMethod)을 가리키지 않고 이름을 복사해 두므로, 나중에 그 수단을 지워도 주문에는 그대로 남는다
+    // 실제 결제 기능은 없다. 이 기능이 생기기 전의 주문은 비어 있을(null) 수 있다
+    @Column(length = 60)
+    private String paymentMethod;
+
     // ===== 금액 =====
 
     // 총 결제 금액 : 등급 할인을 뺀, 손님이 실제로 낸 금액 (환불도 이 금액으로 한다)
@@ -283,6 +291,14 @@ public class Order {
 
     public void setShippingAddress(String shippingAddress) {
         this.shippingAddress = shippingAddress;
+    }
+
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
     }
 
     public int getTotalPrice() {

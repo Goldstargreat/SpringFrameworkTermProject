@@ -85,6 +85,9 @@
                     <!-- 등급 할인을 받은 주문 : 할인 금액 -->
                     <div class="refund-note" th:if="${order.discountAmount > 0}"
                          th:text="${order.orderGrade.label} + ' 할인 -' + ${#numbers.formatInteger(order.discountAmount, 1, 'COMMA')} + '원'">골드 할인 -0원</div>
+                    <!-- 결제 수단 (이 기능이 생기기 전의 주문은 비어 있다) -->
+                    <div class="refund-note" th:if="${order.paymentMethod != null}"
+                         th:text="${order.paymentMethod}">신한카드 신용카드 ****1234</div>
                 </td>
                 <td>
                     <span class="status" th:classappend="'status-' + ${order.status.name()}"

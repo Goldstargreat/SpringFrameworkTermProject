@@ -178,3 +178,35 @@ document.querySelectorAll('[data-tab-nav]').forEach(function (nav) {
     window.addEventListener('scroll', update, { passive: true });
     update();
 });
+
+// 결제 수단 종류에 맞는 카드사 / 은행만 고르게 하기 : data-payment-type="카드사/은행 선택 상자 id" 가 붙은 종류 선택 상자
+//    신용카드 / 직불카드를 고르면 은행 목록을, 계좌를 고르면 카드사 목록을 막는다 (마이페이지 결제 수단 등록)
+//    잘못 고르는 것을 막아 줄 뿐이고, 진짜 검사는 서버(PaymentMethodService)에서 한다
+document.querySelectorAll('select[data-payment-type]').forEach(function (typeSelect) {
+    var companySelect = document.getElementById(typeSelect.dataset.paymentType);
+    if (!companySelect) {
+        return;
+    }
+
+    function updateCompanies() {
+        var card = typeSelect.options[typeSelect.selectedIndex].dataset.card;
+        companySelect.querySelectorAll('optgroup').forEach(function (group) {
+            group.disabled = group.dataset.card !== card;
+        });
+        // 이미 고른 카드사 / 은행이 막힌 목록에 있으면 선택을 지운다
+        var selected = companySelect.options[companySelect.selectedIndex];
+        if (selected && selected.parentElement.disabled) {
+            companySelect.value = '';
+        }
+        // 카드 전용 칸(CVC, 카드 비밀번호 앞 2자리) : 계좌면 숨기고 막는다 (막힌 칸은 보내지 않고 필수 검사도 하지 않는다)
+        typeSelect.form.querySelectorAll('[data-card-only]').forEach(function (box) {
+            box.hidden = card !== 'true';
+            box.querySelectorAll('input').forEach(function (input) {
+                input.disabled = card !== 'true';
+            });
+        });
+    }
+
+    typeSelect.addEventListener('change', updateCompanies);
+    updateCompanies();
+});

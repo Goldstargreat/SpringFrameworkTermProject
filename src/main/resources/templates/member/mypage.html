@@ -70,7 +70,67 @@
         </form>
     </div>
 
-    <!-- 2. 비밀번호 변경 -->
+    <!-- 2. 결제 수단 : 손님에게만 보인다 (관리자는 주문하지 않는다) -->
+    <!-- 실제 결제는 하지 않는다. 번호는 형식만 검사하고 끝 4자리만 저장한다 (PaymentMethodService) -->
+    <div class="form-box" id="payments" th:if="${member.role != 'ADMIN'}">
+        <h2>결제 수단</h2>
+        <p class="guide">주문할 때 여기 등록한 신용카드, 직불카드, 계좌 중에서 골라 결제합니다.
+            (<span th:text="${paymentMaxCount}">5</span>개까지)</p>
+
+        <!-- 등록한 결제 수단 목록 -->
+        <p class="guide" th:if="${paymentMethods.isEmpty()}">등록된 결제 수단이 없습니다.</p>
+        <ul class="payment-list" th:if="${!paymentMethods.isEmpty()}">
+            <li th:each="pm : ${paymentMethods}">
+                <span>
+                    <span class="badge" th:text="${pm.type.label}">신용카드</span>
+                    <span th:text="${pm.company}">신한카드</span>
+                    <b th:text="'****' + ${pm.lastDigits}">****1234</b>
+                </span>
+                <form th:action="@{/members/mypage/payments/{id}/delete(id=${pm.id})}" method="post" class="inline-form"
+                      th:attr="data-confirm=${pm.displayName} + ' 결제 수단을 삭제하시겠습니까?'">
+                    <button type="submit" class="btn btn-small btn-danger">삭제</button>
+                </form>
+            </li>
+        </ul>
+
+        <!-- 등록 폼 : 종류를 고르면 카드사 / 은행 목록 중 맞는 쪽만 고를 수 있다 (data-payment-type, 동작은 js/common.js) -->
+        <form th:action="@{/members/mypage/payments}" method="post" th:if="${paymentMethods.size() < paymentMaxCount}">
+            <label>종류
+                <select name="type" required data-payment-type="paymentCompany">
+                    <option th:each="t : ${paymentTypes}" th:value="${t.name()}" th:text="${t.label}"
+                            th:attr="data-card=${t.card}">신용카드</option>
+                </select>
+            </label>
+            <label>카드사 / 은행
+                <select name="company" id="paymentCompany" required>
+                    <option value="">선택하세요</option>
+                    <optgroup label="카드사" data-card="true">
+                        <option th:each="c : ${cardCompanies}" th:value="${c}" th:text="${c}">신한카드</option>
+                    </optgroup>
+                    <optgroup label="은행" data-card="false">
+                        <option th:each="b : ${banks}" th:value="${b}" th:text="${b}">KB국민은행</option>
+                    </optgroup>
+                </select>
+            </label>
+            <label>카드번호 / 계좌번호 <span class="field-hint">카드 16자리, 계좌 10~14자리 · 끝 4자리만 저장됩니다</span>
+                <input type="text" name="number" required inputmode="numeric" maxlength="20" autocomplete="off"
+                       placeholder="숫자만 또는 하이픈(-) 포함">
+            </label>
+            <!-- 카드일 때만 : CVC, 카드 비밀번호 앞 2자리 (계좌를 고르면 숨기고 보내지 않는다, 동작은 js/common.js) -->
+            <!-- 형식만 검사하고 저장하지 않는다 (PaymentMethodService) -->
+            <div data-card-only>
+                <label>CVC <span class="field-hint">카드 뒷면 서명란의 숫자 3자리</span>
+                    <input type="password" name="cvc" required inputmode="numeric" minlength="3" maxlength="3" autocomplete="off">
+                </label>
+                <label>카드 비밀번호 앞 2자리
+                    <input type="password" name="cardPassword" required inputmode="numeric" minlength="2" maxlength="2" autocomplete="off">
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">결제 수단 등록</button>
+        </form>
+    </div>
+
+    <!-- 3. 비밀번호 변경 -->
     <div class="form-box">
         <h2>비밀번호 변경</h2>
         <form th:action="@{/members/mypage/password}" method="post">
@@ -87,10 +147,10 @@
         </form>
     </div>
 
-    <!-- 3. 회원 탈퇴 : 관리자에게는 보이지 않는다 -->
+    <!-- 4. 회원 탈퇴 : 관리자에게는 보이지 않는다 -->
     <div class="form-box" th:if="${member.role != 'ADMIN'}">
         <h2>회원 탈퇴</h2>
-        <p class="guide">탈퇴하면 장바구니와 주문 내역이 모두 삭제되며 되돌릴 수 없습니다.<br>
+        <p class="guide">탈퇴하면 장바구니, 결제 수단, 주문 내역이 모두 삭제되며 되돌릴 수 없습니다.<br>
             배송 중인 주문이 있으면 탈퇴할 수 없습니다.</p>
         <!-- data-confirm : 전송하기 전에 확인 창을 띄우고, '취소'를 누르면 전송하지 않는다 (동작은 js/common.js) -->
         <form th:action="@{/members/mypage/delete}" method="post"

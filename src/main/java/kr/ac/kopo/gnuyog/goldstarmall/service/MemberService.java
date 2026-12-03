@@ -8,6 +8,7 @@ import kr.ac.kopo.gnuyog.goldstarmall.repository.CartItemRepository;
 import kr.ac.kopo.gnuyog.goldstarmall.repository.InquiryRepository;
 import kr.ac.kopo.gnuyog.goldstarmall.repository.MemberRepository;
 import kr.ac.kopo.gnuyog.goldstarmall.repository.OrderRepository;
+import kr.ac.kopo.gnuyog.goldstarmall.repository.PaymentMethodRepository;
 import kr.ac.kopo.gnuyog.goldstarmall.repository.ReviewRepository;
 import kr.ac.kopo.gnuyog.goldstarmall.validator.MemberValidator;
 import org.springframework.data.domain.Sort;
@@ -35,6 +36,7 @@ public class MemberService {
     private final OrderRepository orderRepository;
     private final ReviewRepository reviewRepository;
     private final InquiryRepository inquiryRepository;
+    private final PaymentMethodRepository paymentMethodRepository;
     private final BCryptPasswordEncoder passwordEncoder;
 
     // 생성자 주입 : 스프링이 필요한 객체를 알아서 넣어 준다
@@ -43,12 +45,14 @@ public class MemberService {
                          OrderRepository orderRepository,
                          ReviewRepository reviewRepository,
                          InquiryRepository inquiryRepository,
+                         PaymentMethodRepository paymentMethodRepository,
                          BCryptPasswordEncoder passwordEncoder) {
         this.memberRepository = memberRepository;
         this.cartItemRepository = cartItemRepository;
         this.orderRepository = orderRepository;
         this.reviewRepository = reviewRepository;
         this.inquiryRepository = inquiryRepository;
+        this.paymentMethodRepository = paymentMethodRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -255,6 +259,7 @@ public class MemberService {
         cartItemRepository.deleteAll(cartItemRepository.findByMember(member));
         reviewRepository.deleteAll(reviewRepository.findByMember(member));
         inquiryRepository.deleteAll(inquiryRepository.findByMember(member));
+        paymentMethodRepository.deleteAll(paymentMethodRepository.findByMemberOrderByIdAsc(member));
         orderRepository.deleteAll(orders);
 
         // 3) 마지막으로 회원 삭제
