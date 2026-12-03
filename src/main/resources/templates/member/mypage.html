@@ -75,10 +75,10 @@
     <!-- 번호는 형식만 검사하고 끝 4자리만 저장한다 -->
     <div class="form-box" id="payments" th:if="${member.role != 'ADMIN'}">
         <h2>결제 수단</h2>
-        <p class="guide">주문할 때 여기 등록한 신용카드, 직불카드, 하이브리드카드, 계좌 중에서 골라 결제합니다.
+        <p class="guide">주문할 때 여기 등록한 신용카드, 체크카드, 하이브리드카드, 계좌 중에서 골라 결제합니다.
             (<span th:text="${paymentMaxCount}">5</span>개까지)<br>
-            신용카드는 한도, 직불카드와 계좌는 잔액까지 결제할 수 있고, 넘으면 결제가 거절됩니다.
-            하이브리드카드는 잔액으로 먼저 내고, 모자란 만큼은 신용 한도(<span th:text="${#numbers.formatInteger(hybridCreditLimit, 1, 'COMMA')}">300,000</span>원)로 냅니다.</p>
+            신용카드는 한도, 체크카드와 계좌는 잔액까지 결제할 수 있고, 넘으면 결제가 거절됩니다.
+            하이브리드카드는 체크카드에 신용 한도를 붙인 카드로, 잔액으로 먼저 내고 모자란 만큼은 신용 한도(<span th:text="${#numbers.formatInteger(hybridCreditLimit, 1, 'COMMA')}">300,000</span>원)로 냅니다.</p>
 
         <!-- 등록한 결제 수단 목록 -->
         <p class="guide" th:if="${paymentMethods.isEmpty()}">등록된 결제 수단이 없습니다.</p>
@@ -145,9 +145,9 @@
                     <input type="text" name="amount" required inputmode="numeric" maxlength="12" placeholder="예: 1000000">
                 </label>
             </div>
-            <!-- 직불카드, 하이브리드카드, 계좌 : 잔액 -->
+            <!-- 체크카드, 하이브리드카드, 계좌 : 잔액 -->
             <div data-show-types="DEBIT_CARD HYBRID_CARD BANK_ACCOUNT">
-                <label>잔액 <span class="field-hint">0원 ~ 1억원 · 하이브리드카드는 잔액이 모자라면 신용 한도 30만원까지 결제됩니다</span>
+                <label>잔액 <span class="field-hint">0원 ~ 1억원 · 하이브리드카드는 체크카드 잔액이 모자라면 신용 한도 30만원까지 결제됩니다</span>
                     <input type="text" name="amount" required inputmode="numeric" maxlength="12" placeholder="예: 50000">
                 </label>
             </div>

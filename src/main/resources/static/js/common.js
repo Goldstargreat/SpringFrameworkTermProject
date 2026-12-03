@@ -180,7 +180,7 @@ document.querySelectorAll('[data-tab-nav]').forEach(function (nav) {
 });
 
 // 결제 수단 종류에 맞는 카드사 / 은행만 고르게 하기 : data-payment-type="카드사/은행 선택 상자 id" 가 붙은 종류 선택 상자
-//    신용카드 / 직불카드를 고르면 은행 목록을, 계좌를 고르면 카드사 목록을 막는다 (마이페이지 결제 수단 등록)
+//    카드(신용카드 / 체크카드 / 하이브리드카드)를 고르면 은행 목록을, 계좌를 고르면 카드사 목록을 막는다 (마이페이지 결제 수단 등록)
 //    잘못 고르는 것을 막아 줄 뿐이고, 진짜 검사는 서버(PaymentMethodService)에서 한다
 document.querySelectorAll('select[data-payment-type]').forEach(function (typeSelect) {
     var companySelect = document.getElementById(typeSelect.dataset.paymentType);
@@ -199,7 +199,7 @@ document.querySelectorAll('select[data-payment-type]').forEach(function (typeSel
             companySelect.value = '';
         }
         // 종류에 따라 바뀌는 칸 : data-show-types="종류 종류 ..." 에 고른 종류가 있을 때만 보인다
-        //   (CVC / 카드 비밀번호는 카드만, 한도는 신용카드만, 잔액은 직불카드 / 하이브리드카드 / 계좌만)
+        //   (CVC / 카드 비밀번호는 카드만, 한도는 신용카드만, 잔액은 체크카드 / 하이브리드카드 / 계좌만)
         //   숨긴 칸은 막아서(disabled) 보내지 않고 필수 검사도 하지 않는다
         var type = typeSelect.value;
         typeSelect.form.querySelectorAll('[data-show-types]').forEach(function (box) {

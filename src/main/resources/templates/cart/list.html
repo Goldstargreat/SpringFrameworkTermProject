@@ -111,7 +111,7 @@
                     <!-- 회원의 기본 주소를 미리 채워 두지만, 다른 곳으로 보내려면 바꿔 쓰면 된다 -->
                     <input type="text" id="shippingAddress" name="shippingAddress" th:value="${member.address}" required>
                 </label>
-                <!-- 결제 수단 : 마이페이지에서 등록한 신용카드 / 직불카드 / 계좌 중 하나를 고른다 (첫 번째가 미리 골라져 있다) -->
+                <!-- 결제 수단 : 마이페이지에서 등록한 신용카드 / 체크카드 / 하이브리드카드 / 계좌 중 하나를 고른다 (첫 번째가 미리 골라져 있다) -->
                 <h3>결제 수단</h3>
                 <div class="payment-choice" th:if="${!paymentMethods.isEmpty()}">
                     <label th:each="pm, st : ${paymentMethods}">

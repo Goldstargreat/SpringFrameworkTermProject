@@ -282,7 +282,7 @@ public class MemberController {
         return REDIRECT_MYPAGE;
     }
 
-    // 결제 수단 등록 : 신용카드 / 직불카드 / 하이브리드카드 / 계좌 (번호는 끝 4자리만 저장한다)
+    // 결제 수단 등록 : 신용카드 / 체크카드 / 하이브리드카드 / 계좌 (번호는 끝 4자리만 저장한다)
     // amount : 신용카드는 한도, 나머지는 잔액
     @PostMapping("/mypage/payments")
     public String addPaymentMethod(@RequestParam(name = "type", required = false) String type,

@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// 결제 수단 서비스 : 신용카드 / 직불카드 / 하이브리드카드 / 계좌 등록, 삭제, 조회, 결제(승인 / 거절), 환불
+// 결제 수단 서비스 : 신용카드 / 체크카드 / 하이브리드카드 / 계좌 등록, 삭제, 조회, 결제(승인 / 거절), 환불
 // 실제 카드사 / 은행과 연결하지 않는다. 등록할 때 입력한 한도 / 잔액으로 결제를 승인하거나 거절한다
 // 번호는 형식만 검사하고 끝 4자리만 저장한다
 // 카드는 CVC(3자리)와 카드 비밀번호 앞 2자리도 받지만, 형식만 검사하고 저장하지 않는다
@@ -28,7 +28,7 @@ public class PaymentMethodService {
     // 한 회원이 등록할 수 있는 결제 수단 개수
     public static final int MAX_COUNT = 5;
 
-    // 카드번호 자리 수 (국내 신용 / 직불카드는 16자리)
+    // 카드번호 자리 수 (국내 신용 / 체크카드는 16자리)
     private static final int CARD_NUMBER_LENGTH = 16;
 
     // 계좌번호 자리 수 (은행마다 달라서 범위로 검사한다)
@@ -43,7 +43,7 @@ public class PaymentMethodService {
     public static final int CREDIT_LIMIT_MIN = 10_000;
     public static final int CREDIT_LIMIT_MAX = 50_000_000;
 
-    // 잔액 범위 (직불카드, 하이브리드카드, 계좌를 등록할 때 입력)
+    // 잔액 범위 (체크카드, 하이브리드카드, 계좌를 등록할 때 입력)
     public static final int BALANCE_MAX = 100_000_000;
 
     private final PaymentMethodRepository paymentMethodRepository;
@@ -69,7 +69,7 @@ public class PaymentMethodService {
     // type : CREDIT_CARD / DEBIT_CARD / HYBRID_CARD / BANK_ACCOUNT, company : 카드사 또는 은행
     // number : 카드번호 / 계좌번호 (하이픈, 공백 허용)
     // cvc, cardPassword : 카드일 때만 검사한다 (계좌면 쓰지 않는다). 둘 다 저장하지 않는다
-    // amount : 신용카드는 한도, 직불카드 / 하이브리드카드 / 계좌는 잔액 (쉼표 허용)
+    // amount : 신용카드는 한도, 체크카드 / 하이브리드카드 / 계좌는 잔액 (쉼표 허용)
     public PaymentMethod register(Long memberId, String type, String company, String number,
                                   String cvc, String cardPassword, String amount) {
         Member member = getMember(memberId);
@@ -169,7 +169,7 @@ public class PaymentMethodService {
     // 결제 : 한도 / 잔액이 충분하면 빼고, 모자라면 PaymentDeclinedException 으로 거절한다
     // 신용으로 낸 금액을 돌려준다 (주문에 기록해 두었다가 환불할 때 쓴다)
     //  - 신용카드     : 남은 한도 안에서 전액 신용
-    //  - 직불카드, 계좌 : 잔액 안에서 전액 잔액
+    //  - 체크카드, 계좌 : 잔액 안에서 전액 잔액
     //  - 하이브리드카드 : 잔액을 먼저 쓰고, 모자란 만큼 신용 (잔액 + 남은 신용 한도를 넘으면 거절)
     // 주문 서비스의 트랜잭션 안에서 불리므로, 거절되면 그 주문에서 줄인 재고도 함께 원래대로 돌아간다
     public int charge(PaymentMethod paymentMethod, int amount) {
