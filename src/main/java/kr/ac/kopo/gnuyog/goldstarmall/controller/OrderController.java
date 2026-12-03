@@ -7,6 +7,7 @@ import kr.ac.kopo.gnuyog.goldstarmall.domain.Order;
 import kr.ac.kopo.gnuyog.goldstarmall.domain.Product;
 import kr.ac.kopo.gnuyog.goldstarmall.domain.ProductOption;
 import kr.ac.kopo.gnuyog.goldstarmall.exception.BusinessException;
+import kr.ac.kopo.gnuyog.goldstarmall.exception.PaymentDeclinedException;
 import kr.ac.kopo.gnuyog.goldstarmall.service.MemberService;
 import kr.ac.kopo.gnuyog.goldstarmall.service.OrderService;
 import kr.ac.kopo.gnuyog.goldstarmall.service.PaymentMethodService;
@@ -162,6 +163,10 @@ public class OrderController {
                     receiverName.trim(), receiverPhone.trim(), shippingAddress.trim());
             redirectAttributes.addFlashAttribute("message", "주문이 완료되었습니다.");
             return "redirect:/orders/" + order.getId();
+        } catch (PaymentDeclinedException e) {
+            // 결제 거절(한도 초과, 잔액 부족) : 같은 주문서로 돌아가 다른 결제 수단을 고르게 한다
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:" + directFormLink(productId, optionId, count);
         } catch (BusinessException e) {
             // 재고 부족 등 : 상품 화면으로 돌아가 남은 재고를 다시 보게 한다
             redirectAttributes.addFlashAttribute("error", e.getMessage());

@@ -83,6 +83,14 @@ public class Order {
     @Column(length = 60)
     private String paymentMethod;
 
+    // 결제한 수단의 번호 (payment_methods.id) : 환불할 때 그 수단의 잔액 / 한도를 되돌리기 위해 기억한다
+    // 외래키로 묶지 않아서 회원이 그 수단을 지워도 주문은 그대로 남는다 (지운 수단에는 되돌리지 않는다)
+    private Long paymentMethodId;
+
+    // 결제 금액 중 신용으로 낸 금액 : 신용카드는 전액, 직불카드 / 계좌는 0, 하이브리드카드는 잔액이 모자라 신용으로 넘어간 만큼
+    // 나머지(결제 금액 - 신용 금액)는 잔액에서 빠졌다. 환불할 때 이 비율대로 되돌린다
+    private Integer paidByCredit;
+
     // ===== 금액 =====
 
     // 총 결제 금액 : 등급 할인을 뺀, 손님이 실제로 낸 금액 (환불도 이 금액으로 한다)
@@ -299,6 +307,33 @@ public class Order {
 
     public void setPaymentMethod(String paymentMethod) {
         this.paymentMethod = paymentMethod;
+    }
+
+    public Long getPaymentMethodId() {
+        return paymentMethodId;
+    }
+
+    public void setPaymentMethodId(Long paymentMethodId) {
+        this.paymentMethodId = paymentMethodId;
+    }
+
+    // 신용으로 낸 금액 (이 기능이 생기기 전의 주문은 0)
+    public int getPaidByCredit() {
+        return paidByCredit == null ? 0 : paidByCredit;
+    }
+
+    public void setPaidByCredit(Integer paidByCredit) {
+        this.paidByCredit = paidByCredit;
+    }
+
+    // 잔액에서 낸 금액 = 결제 금액 - 신용으로 낸 금액
+    public int getPaidByBalance() {
+        return totalPrice - getPaidByCredit();
+    }
+
+    // 잔액과 신용으로 나눠 냈는지 (하이브리드카드로 잔액이 모자랐던 주문) : 주문 상세에 나눠서 보여 준다
+    public boolean isSplitPayment() {
+        return getPaidByCredit() > 0 && getPaidByCredit() < totalPrice;
     }
 
     public int getTotalPrice() {

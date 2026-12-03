@@ -117,6 +117,8 @@
                     <label th:each="pm, st : ${paymentMethods}">
                         <input type="radio" name="paymentMethodId" th:value="${pm.id}" th:checked="${st.first}" required>
                         <span th:text="${pm.displayName}">신한카드 신용카드 ****1234</span>
+                        <!-- 결제 가능 금액 = 잔액 + 남은 신용 한도 (결제 금액이 더 크면 주문할 때 거절된다) -->
+                        <small class="refund-note" th:text="'결제 가능 ' + ${#numbers.formatInteger(pm.availableAmount, 1, 'COMMA')} + '원'">결제 가능 300,000원</small>
                     </label>
                 </div>
                 <!-- 결제 수단이 없으면 주문할 수 없다 : 마이페이지에서 등록하도록 안내하고 주문 버튼을 막는다 -->

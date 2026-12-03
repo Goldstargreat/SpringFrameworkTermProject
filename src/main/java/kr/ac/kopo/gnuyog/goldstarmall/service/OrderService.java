@@ -129,10 +129,13 @@ public class OrderService {
         // 5) 상품 금액 합계에서 등급 할인을 뺀 금액이 결제 금액이다
         applyGradeDiscount(order, member, totalPrice);
 
-        // 6) 저장하고 주문번호 붙이기 (cascade 설정으로 주문 상품들도 함께 저장된다)
+        // 6) 결제 : 한도 / 잔액이 모자라면 거절되고, 위에서 줄인 재고도 모두 원래대로 돌아간다
+        pay(order, paymentMethod);
+
+        // 7) 저장하고 주문번호 붙이기 (cascade 설정으로 주문 상품들도 함께 저장된다)
         saveWithOrderNumber(order);
 
-        // 7) 주문이 끝났으니 장바구니 비우기
+        // 8) 주문이 끝났으니 장바구니 비우기
         cartItemRepository.deleteAll(cartItems);
         return order;
     }
@@ -166,7 +169,10 @@ public class OrderService {
         order.addOrderItem(orderItem);
         applyGradeDiscount(order, member, orderItem.getTotalPrice());
 
-        // 4) 저장하고 주문번호 붙이기
+        // 4) 결제 : 한도 / 잔액이 모자라면 거절되고, 위에서 줄인 재고도 원래대로 돌아간다
+        pay(order, paymentMethod);
+
+        // 5) 저장하고 주문번호 붙이기
         saveWithOrderNumber(order);
         return order;
     }
@@ -257,6 +263,14 @@ public class OrderService {
         order.setOrderGrade(member.getGrade());
         order.setDiscountAmount(discount);
         order.setTotalPrice(originalPrice - discount);
+    }
+
+    // 결제 : 결제 금액만큼 한도 / 잔액을 빼고, 어느 수단으로 신용 / 잔액을 얼마씩 냈는지 주문에 기록한다 (환불할 때 쓴다)
+    // 모자라면 PaymentDeclinedException 으로 거절된다
+    private void pay(Order order, PaymentMethod paymentMethod) {
+        int paidByCredit = paymentMethodService.charge(paymentMethod, order.getTotalPrice());
+        order.setPaymentMethodId(paymentMethod.getId());
+        order.setPaidByCredit(paidByCredit);
     }
 
     // 주문 저장 후 기본 주문번호 붙이기 (저장해야 id 가 생기고, 기본 주문번호는 그 id 로 만든다)
@@ -365,7 +379,8 @@ public class OrderService {
     // ===== 환불 =====
 
     // 환불 처리 : 주문취소, 주문거절, 반품승인이 함께 쓴다. 환불한 금액을 돌려준다
-    // 1) 줄였던 재고를 다시 돌려놓고  2) 결제 금액 전체를 환불 기록으로 남기고  3) 상태를 바꾼다
+    // 1) 줄였던 재고를 다시 돌려놓고  2) 결제한 수단의 잔액 / 한도를 되돌리고
+    // 3) 결제 금액 전체를 환불 기록으로 남기고  4) 상태를 바꾼다
     private int refund(Order order, ShippingStatus newStatus) {
         // 재고를 돌려놓는 동안 같은 상품의 주문이 끼어들지 못하게 잠근다
         List<Product> products = new ArrayList<>();
@@ -387,6 +402,7 @@ public class OrderService {
                 option.setStock(option.getStock() + orderItem.getQuantity());
             }
         }
+        paymentMethodService.refund(order);
         order.setRefundAmount(order.getTotalPrice());
         order.setRefundedAt(LocalDateTime.now());
         order.setStatus(newStatus);

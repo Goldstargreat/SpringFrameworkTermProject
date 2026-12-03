@@ -258,6 +258,7 @@ public class MemberController {
             model.addAttribute("cardCompanies", PaymentType.CARD_COMPANIES);
             model.addAttribute("banks", PaymentType.BANKS);
             model.addAttribute("paymentMaxCount", PaymentMethodService.MAX_COUNT);
+            model.addAttribute("hybridCreditLimit", PaymentType.HYBRID_CREDIT_LIMIT);
         }
         return "member/mypage";
     }
@@ -281,17 +282,19 @@ public class MemberController {
         return REDIRECT_MYPAGE;
     }
 
-    // 결제 수단 등록 : 신용카드 / 직불카드 / 계좌 (번호는 끝 4자리만 저장한다)
+    // 결제 수단 등록 : 신용카드 / 직불카드 / 하이브리드카드 / 계좌 (번호는 끝 4자리만 저장한다)
+    // amount : 신용카드는 한도, 나머지는 잔액
     @PostMapping("/mypage/payments")
     public String addPaymentMethod(@RequestParam(name = "type", required = false) String type,
                                    @RequestParam(name = "company", required = false) String company,
                                    @RequestParam(name = "number", required = false) String number,
                                    @RequestParam(name = "cvc", required = false) String cvc,
                                    @RequestParam(name = "cardPassword", required = false) String cardPassword,
+                                   @RequestParam(name = "amount", required = false) String amount,
                                    HttpSession session,
                                    RedirectAttributes redirectAttributes) {
         try {
-            paymentMethodService.register(loginMemberId(session), type, company, number, cvc, cardPassword);
+            paymentMethodService.register(loginMemberId(session), type, company, number, cvc, cardPassword, amount);
             redirectAttributes.addFlashAttribute("message", "결제 수단을 등록했습니다.");
         } catch (BusinessException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());

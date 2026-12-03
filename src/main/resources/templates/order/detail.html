@@ -90,6 +90,9 @@
     <!-- 결제 수단 : 주문할 때 고른 수단의 이름 (이 기능이 생기기 전의 주문은 비어 있다) -->
     <p class="payment-used" th:if="${order.paymentMethod != null}">
         결제 수단: <b th:text="${order.paymentMethod}">신한카드 신용카드 ****1234</b>
+        <!-- 하이브리드카드로 잔액이 모자랐던 주문 : 잔액에서 낸 금액과 신용으로 낸 금액을 나눠 보여 준다 -->
+        <br><small class="refund-note" th:if="${order.splitPayment}"
+               th:text="'잔액 ' + ${#numbers.formatInteger(order.paidByBalance, 1, 'COMMA')} + '원 + 신용 ' + ${#numbers.formatInteger(order.paidByCredit, 1, 'COMMA')} + '원'">잔액 10,000원 + 신용 20,000원</small>
     </p>
 
     <h2>배송 정보</h2>
