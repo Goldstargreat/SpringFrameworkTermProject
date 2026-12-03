@@ -203,6 +203,14 @@ document.querySelectorAll('select[data-payment-type]').forEach(function (typeSel
             input.placeholder = card === 'true' ? input.dataset.placeholderCard : input.dataset.placeholderAccount;
         });
 
+        // 카드번호 하이픈 자동 입력 : 카드일 때만 켠다 (계좌번호는 은행마다 자리 나누는 방식이 달라서 그대로 둔다)
+        typeSelect.form.querySelectorAll('input[data-card-format]').forEach(function (input) {
+            input.dataset.cardMode = card;
+            if (card === 'true' && input.value) {
+                input.value = formatCardNumber(input.value, false);
+            }
+        });
+
         // 종류에 따라 바뀌는 칸 : data-show-types="종류 종류 ..." 에 고른 종류가 있을 때만 보인다
         //   (CVC / 카드 비밀번호는 카드만, 한도는 신용카드만, 잔액은 체크카드 / 하이브리드카드 / 계좌만)
         //   숨긴 칸은 막아서(disabled) 보내지 않고 필수 검사도 하지 않는다
@@ -218,4 +226,48 @@ document.querySelectorAll('select[data-payment-type]').forEach(function (typeSel
 
     typeSelect.addEventListener('change', updateCompanies);
     updateCompanies();
+});
+
+// 카드번호 하이픈 자동 입력 : data-card-format 이 붙은 칸은 숫자 4개마다 하이픈(-)이 들어간다
+//    예) 4444 → 4444-, 44445555 → 4444-5555-, 16자리 → 4444-5555-6666-7777
+//    결제 수단 종류가 카드일 때만 동작한다 (위의 종류 선택 상자가 data-card-mode 로 알려 준다)
+//    입력을 편하게 해 주는 기능일 뿐이고, 진짜 검사는 서버(PaymentMethodService)에서 한다 (하이픈이 없어도 된다)
+function formatCardNumber(value, addTrailingHyphen) {
+    var digits = value.replace(/[^0-9]/g, '').substring(0, 16);
+    var groups = digits.match(/.{1,4}/g) || [];
+    var formatted = groups.join('-');
+    // 4자리를 다 채웠으면 다음 칸으로 넘어가도록 뒤에 하이픈을 미리 붙인다 (16자리를 다 채웠으면 붙이지 않는다)
+    if (addTrailingHyphen && digits.length > 0 && digits.length % 4 === 0 && digits.length < 16) {
+        formatted = formatted + '-';
+    }
+    return formatted;
+}
+
+document.querySelectorAll('input[data-card-format]').forEach(function (input) {
+    input.addEventListener('input', function (event) {
+        if (input.dataset.cardMode !== 'true') {
+            return;
+        }
+        var atEnd = input.selectionStart === input.value.length;
+        // 지우는 중에는 뒤에 하이픈을 다시 붙이지 않는다 (붙이면 하이픈을 지울 수가 없다)
+        var deleting = event.inputType && event.inputType.indexOf('delete') === 0;
+        var digitsBeforeCursor = input.value.substring(0, input.selectionStart).replace(/[^0-9]/g, '').length;
+
+        var formatted = formatCardNumber(input.value, atEnd && !deleting);
+        input.value = formatted;
+
+        // 커서 자리 : 맨 끝에서 입력 중이면 맨 끝, 가운데를 고치는 중이면 같은 숫자 뒤 (전화번호 칸과 같은 방법)
+        var cursor = formatted.length;
+        if (!atEnd) {
+            cursor = 0;
+            var count = 0;
+            while (cursor < formatted.length && count < digitsBeforeCursor) {
+                if (/[0-9]/.test(formatted[cursor])) {
+                    count++;
+                }
+                cursor++;
+            }
+        }
+        input.setSelectionRange(cursor, cursor);
+    });
 });
