@@ -13,6 +13,17 @@ document.querySelectorAll('form[data-confirm]').forEach(function (form) {
     });
 });
 
+// 1-1) 로그인 확인 창 : data-login-confirm="로그인 화면 주소" 가 붙은 버튼은 (로그인하지 않은 손님에게만 붙는다)
+//      누르면 "로그인 하시겠습니까?" 를 묻고, "확인"이면 로그인 화면으로, "취소"면 그대로 머문다
+document.querySelectorAll('[data-login-confirm]').forEach(function (button) {
+    button.addEventListener('click', function (event) {
+        event.preventDefault();
+        if (confirm('로그인 하시겠습니까?')) {
+            location.href = button.dataset.loginConfirm;
+        }
+    });
+});
+
 // 2) 주소 채우기 : data-fill-target="입력칸 id" 가 붙은 라디오 버튼을 고르면
 //    그 버튼의 값(주소)을 해당 입력칸에 채워 넣는다 (장바구니 주문서의 기본/추가 배송지 선택)
 document.querySelectorAll('input[data-fill-target]').forEach(function (radio) {

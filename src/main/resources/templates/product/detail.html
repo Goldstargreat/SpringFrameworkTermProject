@@ -75,9 +75,12 @@
                 <label>수량
                     <input type="number" name="quantity" value="1" min="1" th:max="${isAdmin or product.lowStock} ? ${product.stock} : null">
                 </label>
-                <button type="submit" class="btn">장바구니 담기</button>
+                <!-- 로그인하지 않았으면 두 버튼 모두 누를 때 "로그인 하시겠습니까?" 확인 창을 띄운다 (js/common.js) -->
+                <button type="submit" class="btn"
+                        th:attr="data-login-confirm=${loginMemberId == null} ? @{/members/login} : null">장바구니 담기</button>
                 <button type="submit" class="btn btn-primary"
-                        th:formaction="@{/orders/direct}" formmethod="get">바로 주문하기</button>
+                        th:formaction="@{/orders/direct}" formmethod="get"
+                        th:attr="data-login-confirm=${loginMemberId == null} ? @{/members/login} : null">바로 주문하기</button>
             </form>
 
             <p class="soldout-text" th:if="${product.stock == 0}">일시 품절된 상품입니다.</p>
