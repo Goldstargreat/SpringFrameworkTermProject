@@ -198,6 +198,11 @@ document.querySelectorAll('select[data-payment-type]').forEach(function (typeSel
         if (selected && selected.parentElement.disabled) {
             companySelect.value = '';
         }
+        // 번호 칸의 입력 예시 : 카드면 data-placeholder-card, 계좌면 data-placeholder-account
+        typeSelect.form.querySelectorAll('[data-placeholder-card]').forEach(function (input) {
+            input.placeholder = card === 'true' ? input.dataset.placeholderCard : input.dataset.placeholderAccount;
+        });
+
         // 종류에 따라 바뀌는 칸 : data-show-types="종류 종류 ..." 에 고른 종류가 있을 때만 보인다
         //   (CVC / 카드 비밀번호는 카드만, 한도는 신용카드만, 잔액은 체크카드 / 하이브리드카드 / 계좌만)
         //   숨긴 칸은 막아서(disabled) 보내지 않고 필수 검사도 하지 않는다

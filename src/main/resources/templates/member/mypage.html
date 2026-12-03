@@ -125,9 +125,12 @@
                     </optgroup>
                 </select>
             </label>
-            <label>카드번호 / 계좌번호 <span class="field-hint">카드 16자리, 계좌 10~14자리 · 끝 4자리만 저장됩니다</span>
+            <!-- 입력 예시(placeholder) : 카드면 0000-0000-0000-0000, 계좌면 계좌번호 예시 (종류를 바꾸면 js/common.js 가 바꾼다) -->
+            <label>카드번호 / 계좌번호 <span class="field-hint">카드 16자리, 계좌 10~14자리 · 하이픈(-)은 넣어도 되고 빼도 됩니다 · 끝 4자리만 저장됩니다</span>
                 <input type="text" name="number" required inputmode="numeric" maxlength="20" autocomplete="off"
-                       placeholder="숫자만 또는 하이픈(-) 포함">
+                       placeholder="0000-0000-0000-0000"
+                       data-placeholder-card="0000-0000-0000-0000"
+                       data-placeholder-account="예: 123-456789-01-234">
             </label>
             <!-- data-show-types : 고른 종류가 목록에 있을 때만 보이고, 아니면 숨기고 보내지 않는다 (동작은 js/common.js) -->
             <!-- 카드일 때만 : CVC, 카드 비밀번호 앞 2자리 (형식만 검사하고 저장하지 않는다) -->
